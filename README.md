@@ -1,6 +1,6 @@
 # Vela-JS-Skill
 
-**An AI-driven, multi-stage development workflow for Xiaomi Vela quick apps (小米 Vela 快应用) — built as a plugin for [Claude Code](https://claude.com/product/claude-code).**
+**A strictly enforced, multi-stage development workflow for Xiaomi Vela quick apps (小米 Vela 快应用) — built for [Claude Code](https://claude.com/product/claude-code), and installable on [OpenAI Codex](https://developers.openai.com/codex) too.**
 
 **Repository:** [github.com/Aser-Mohamed/Vela-JS-Skill](https://github.com/Aser-Mohamed/Vela-JS-Skill)
 
@@ -15,10 +15,12 @@ Vela-JS-Skill turns Claude Code into a guided workflow coordinator for VelaJS qu
 - [Features](#features)
 - [Requirements](#requirements)
 - [Installation](#installation)
+- [Install on OpenAI Codex](#install-on-openai-codex)
 - [Quick start](#quick-start)
+- [Strict workflow enforcement](#strict-workflow-enforcement)
 - [Workflow reference](#workflow-reference)
 - [Bundled knowledge base](#bundled-knowledge-base)
-- [Optional automation hooks](#optional-automation-hooks)
+- [Official docs index](#official-docs-index)
 - [Project structure](#project-structure)
 - [Maintainer guide: publishing and updating this repo](#maintainer-guide-publishing-and-updating-this-repo)
 - [Contributing](#contributing)
@@ -63,16 +65,19 @@ A **quick mode** is also available, which skips straight to code generation for 
 - **Session persistence** — every run is tracked as a session under `.ai-workspace/sessions/`, so you can interrupt and resume a build at any point.
 - **Bundled platform knowledge** — component/API whitelists, layout rules, `.ux` formatting rules, styling rules, naming and error-handling conventions, all loaded automatically as each stage needs them.
 - **Design-driven generation** — optionally hand it a Figma link; it resolves the file and node, pulls the design data through Figma MCP, exports assets, and threads them through every stage. Falls back gracefully to description-driven generation when no Figma MCP is configured.
-- **Optional safety hooks** — opt-in `PreToolUse` / `PostToolUse` / `UserPromptSubmit` hooks that guard against destructive shell commands, unauthorized package installs, and writes outside the project's expected directories.
+- **Strictly enforced workflow** — a nine-rule hard gate in the skill itself, plus (on Claude Code) plugin hooks that block writes to `.ux` files until the workflow reaches stage S3. See [Strict workflow enforcement](#strict-workflow-enforcement).
+- **Official docs index** — all 143 pages of the official VelaJS docs site indexed in the knowledge base, with a mandatory "look it up, don't guess" rule for every API, component and manifest field.
+- **Claude Code and Codex** — one repository, two install paths, the same skill.
 - **Bilingual by design** — the workflow interface runs in Simplified Chinese (matching the primary Vela developer community), while remaining fully usable from an English-language Claude Code session.
 
 ## Requirements
 
 | Requirement | Notes |
 |---|---|
-| [Claude Code](https://claude.com/product/claude-code) | This skill is distributed as a Claude Code plugin. It is not a standalone application. |
+| [Claude Code](https://claude.com/product/claude-code) *(primary target)* | The skill is built and tested for Claude Code and distributed as a Claude Code plugin. It is not a standalone application. |
+| [OpenAI Codex](https://developers.openai.com/codex) *(optional)* | Supported as a second target. Needs a Codex-capable OpenAI plan; billing is separate from Anthropic. See [Install on OpenAI Codex](#install-on-openai-codex). |
 | An Anthropic account with access to Claude Code | Available through a [Claude Pro, Max, Team, or Enterprise plan](https://claude.com/pricing), or through the [Anthropic API](https://docs.claude.com) with billing enabled. All model access and usage is provided directly by Anthropic. |
-| **Recommended model: Claude Opus 5.5** | This workflow performs multi-stage reasoning — requirements analysis, architectural decisions, and code generation against a constrained platform API. Opus 5.5 is Anthropic's most capable model and gives the most reliable results across all three stages. Sonnet-class models will work for simpler apps but may need more `e` (edit) iterations on complex requirements. |
+| **Recommended model: Claude Opus 5.5** | This workflow chains requirements analysis, architectural decisions and code generation against a constrained platform API, and each stage feeds the next. An Opus-class model gives the most reliable results across all three stages; Sonnet-class models work for simpler apps but may need more `e` (edit) rounds on complex requirements. On Codex, use the strongest model your plan offers. |
 | Xiaomi `aiot-toolkit` (for building/running the generated project) | Only needed once you're ready to compile and deploy the generated `.ux` project to a device or simulator — not required to use the skill itself. |
 | *(Optional)* A Figma MCP connector | Needed only if you want to drive generation from a Figma design rather than a text description. |
 
@@ -116,7 +121,7 @@ You should see `vela-js-skill` listed as installed and enabled. You can also run
 In any project directory:
 
 ```
-/vela-js-skill
+/vela-js-skill:vela-js-skill
 ```
 
 or just describe what you want in plain language (e.g. *"Create a Vela quick app that shows a step counter"*) — Claude Code will trigger the skill automatically. See [Quick start](#quick-start) below for what happens next.
@@ -126,7 +131,7 @@ or just describe what you want in plain language (e.g. *"Create a Vela quick app
 | Problem | Fix |
 |---|---|
 | `Marketplace "Aser-Mohamed/Vela-JS-Skill" not found` | Double-check the spelling, and that the repository is public. Re-run the `/plugin marketplace add` command. |
-| Plugin installs but `/vela-js-skill` doesn't trigger | Run `/skills` to confirm it loaded; if the frontmatter looks fine but Claude still isn't using it, try invoking it explicitly with `/vela-js-skill` rather than relying on auto-detection. |
+| Plugin installs but the skill doesn't trigger | Run `/skills` to confirm it loaded, then invoke it explicitly with `/vela-js-skill:vela-js-skill` instead of relying on auto-detection. |
 | Marketplace adds fine but install fails | Run `claude plugin validate .` against a local clone of the repo to check for a manifest issue, and confirm you have network access to GitHub. |
 
 ### Updating
@@ -145,6 +150,49 @@ Whenever this repository gets a new release, update your installed copy with:
 
 You can also remove the marketplace entirely with `/plugin marketplace remove Aser-Mohamed/Vela-JS-Skill` if you no longer want to track it.
 
+## Install on OpenAI Codex
+
+The same skill runs on Codex. There are two ways to install it; **Option A is recommended** because it also installs the strict-workflow rules.
+
+### Option A — installer script (recommended)
+
+```bash
+git clone https://github.com/Aser-Mohamed/Vela-JS-Skill.git
+cd Vela-JS-Skill
+bash install/install-codex.sh
+```
+
+This does two things for **all your projects**:
+
+| What | Where |
+|---|---|
+| Copies the skill | `~/.agents/skills/vela-js-skill/` |
+| Adds the mandatory-workflow rules (in a marked, removable block) | `~/.codex/AGENTS.md` (or `$CODEX_HOME/AGENTS.md`) |
+
+Then start a new Codex session, run `/skills` to confirm `vela-js-skill` is listed, and use it with `$vela-js-skill` or just describe a Vela task.
+
+| Variant | Command |
+|---|---|
+| One project only (run from the project root) | `bash install/install-codex.sh --project` |
+| Preview without changing anything | `bash install/install-codex.sh --dry-run` |
+| Remove it (add `--project` for a project install) | `bash install/install-codex.sh --uninstall` |
+| Update after a `git pull` | run the installer again (it is idempotent) |
+
+Your own content in `AGENTS.md` is never touched; only the block between the `vela-js-skill` markers is managed.
+
+### Option B — Codex plugin marketplace
+
+```bash
+codex plugin marketplace add Aser-Mohamed/Vela-JS-Skill
+codex plugin add vela-js-skill@vela-js-skill
+```
+
+This installs the skill through Codex's plugin system. It does **not** write the `AGENTS.md` rules, so enforcement relies on the skill's own hard-gate section only. Run the Option A installer as well if you want the strict rules.
+
+### What is enforced on Codex
+
+Codex gets the skill's hard-gate rules (G1–G9) and the global `AGENTS.md` rules. The file-write gate hooks are a Claude Code plugin feature and are not installed on Codex, so on Codex enforcement is instruction-level. See [Strict workflow enforcement](#strict-workflow-enforcement).
+
 ## Quick start
 
 Inside any project directory, in Claude Code, just describe what you want:
@@ -156,7 +204,7 @@ Inside any project directory, in Claude Code, just describe what you want:
 or invoke the skill explicitly:
 
 ```
-/vela-js-skill
+/vela-js-skill:vela-js-skill
 ```
 
 The workflow will:
@@ -184,6 +232,7 @@ Each stage automatically loads only the knowledge it needs, keeping context usag
 
 | Domain | File | Purpose |
 |---|---|---|
+| **Official docs index** | `knowledge/vela-docs-index.md` | 143 official doc pages + external resources; mandatory lookup source |
 | Development guide | `knowledge/vela-js-app.md` | Project structure, manifest, components, APIs, best practices |
 | Platform constraints | `rules/vela-platform.md` | Component/API whitelist, disallowed dependencies |
 | Code quality | `rules/vela-quality.md` | Naming, error handling, resource cleanup |
@@ -198,38 +247,76 @@ Each stage automatically loads only the knowledge it needs, keeping context usag
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how these pieces fit together.
 
-## Optional automation hooks
+## Strict workflow enforcement
 
-`reference/hooks/` includes three scripts that are **not enabled by default**, since they operate at the project level and would affect non-Vela projects if enabled globally:
+Models like to skip steps. Vela-JS-Skill makes that hard, in layers:
 
-| Script | Hook type | Purpose |
+| Layer | Claude Code | Codex | What it does |
+|---|---|---|---|
+| **Hard-gate rules G1–G9** in `SKILL.md` | yes | yes | Run the workflow from Step 1 for any Vela task; no project code before S3; only the user's literal `y` advances a checkpoint; verify every API against the docs index; never fake session files; report and roll back your own violations. |
+| **Global rules block** | skill only | `~/.codex/AGENTS.md` | Repeats the rules at the agent-instruction level so they apply even before the skill is loaded. |
+| **Prompt guard** (`UserPromptSubmit` hook) | yes | no | Detects Vela-related prompts and injects a "you must use the workflow" reminder; offers to resume an existing session. |
+| **Write gate** (`PreToolUse` hook) | yes | no | **Blocks** writes to `*.ux` and quick-app `src/manifest.json` (including `Bash` redirects, `sed -i`, `tee`, `cp`, `mv`) until the newest session has reached S3 and, in full mode, `01-prd.md` and `02-tech-design.md` exist. |
+| **Code guard** (`PostToolUse` hook) | yes | no | Flags `<icon_font>` and forbidden third-party imports in freshly written `.ux` files so they are fixed immediately. |
+
+The hooks only act on Vela files. Other projects, and other `manifest.json` files such as browser extensions, are not affected. If a hook cannot parse its input it allows the action rather than blocking your work.
+
+These are guardrails that raise the cost of skipping the process, not a security boundary: a determined model or user can route around them. Details, the temporary opt-out and troubleshooting are in [docs/HOOKS.md](docs/HOOKS.md). The hooks ship with a test suite (`bash tests/test-hooks.sh`).
+
+## Official docs index
+
+`skills/vela-js-skill/knowledge/vela-docs-index.md` lists **143 pages** of the official Vela JS APP documentation (`iot.mi.com/vela/quickapp/en/`), grouped as:
+
+| Section | Pages | Covers |
 |---|---|---|
-| `validate-write.sh` | `PostToolUse` | Restricts file writes to an allowed set of project directories |
-| `guard-dangerous-cmd.sh` | `PreToolUse` | Blocks destructive shell commands and unauthorized package installs |
-| `prompt-vela-workflow.sh` | `UserPromptSubmit` | Detects Vela-related requests and reminds the user to supply a requirement doc / design reference |
+| Site hubs | 6 | Home, tutorials, components, JS API, samples, tools |
+| Tutorials / Guide | 50 | Quick start, project structure, `manifest.json`, `.ux` syntax, lifecycle, routing, i18n, multi-screen adaptation, best practices, release, API-level history, FAQ |
+| Components | 31 | General specs plus container, basic and form components, each flagged against the platform whitelist |
+| JS API | 31 | Basic, network, data, system, security and other `@system.*` modules, flagged Y (whitelisted) or **N** (documented but not allowed without your approval) |
+| Tools | 25 | AIoT-IDE, emulator, debugging, `aiot-toolkit`, packaging and release |
+| External | 17 | open-vela runtime and docs, official sample apps, `velajs-mcp`, the official AI workflow tutorial |
 
-To enable them for a specific Vela project, copy the relevant script(s) into that project's `.claude/hooks/` directory and register them in the project's `.claude/settings.json`. See [docs/HOOKS.md](docs/HOOKS.md) for setup instructions.
+The skill treats the index as mandatory reading: before using any attribute, event, API method or manifest field it has not already confirmed, it must find the page in the index and read it. Anything it cannot verify is marked `⚠ unverified` in the tech design and the final summary.
+
+Honest status: the index was compiled from the site's navigation on 2026-10-26 and 16 pages were re-fetched successfully on 2026-11-15; the rest could not be re-checked that day. Run `bash tests/check-docs-links.sh` on a normal internet connection to verify every URL.
 
 ## Project structure
 
 ```
 Vela-JS-Skill/
 ├── .claude-plugin/
-│   ├── plugin.json          # Plugin manifest
-│   └── marketplace.json     # Marketplace manifest
+│   ├── plugin.json              # Claude Code plugin manifest
+│   └── marketplace.json         # Claude Code marketplace manifest
+├── .codex-plugin/
+│   └── plugin.json              # Codex plugin manifest
+├── .agents/plugins/
+│   └── marketplace.json         # Codex marketplace manifest
+├── hooks/                       # Claude Code enforcement hooks (loaded by the plugin)
+│   ├── hooks.json
+│   ├── vela-prompt-guard.sh     # UserPromptSubmit: "use the workflow" reminder
+│   ├── vela-workflow-gate.sh    # PreToolUse: blocks .ux writes before S3
+│   ├── vela-code-guard.sh       # PostToolUse: forbidden content in .ux
+│   └── lib.sh
+├── codex/
+│   └── AGENTS.vela.md           # Mandatory-workflow rules installed into Codex AGENTS.md
+├── install/
+│   └── install-codex.sh         # Codex installer / uninstaller
+├── tests/
+│   ├── test-hooks.sh            # Hook behaviour tests
+│   └── check-docs-links.sh      # Verifies every URL in the docs index
 ├── docs/
-│   ├── USAGE.md             # Full walkthrough with example output
-│   ├── ARCHITECTURE.md      # How the coordinator, stages, and knowledge base fit together
-│   └── HOOKS.md             # Optional safety hook setup
+│   ├── USAGE.md
+│   ├── ARCHITECTURE.md
+│   └── HOOKS.md
 ├── skills/
 │   └── vela-js-skill/
-│       ├── SKILL.md         # Workflow coordinator (entry point)
-│       ├── stages/          # S1 / S2 / S3 stage definitions
-│       ├── knowledge/        # Platform development guide
-│       ├── rules/            # Platform constraints & conventions
-│       ├── prompts/          # On-demand component/API reference
-│       └── reference/
-│           └── hooks/        # Optional project-level automation hooks
+│       ├── SKILL.md             # Workflow coordinator + hard-gate rules
+│       ├── stages/              # S1 / S2 / S3 stage definitions
+│       ├── knowledge/           # Dev guide + official docs index
+│       ├── rules/               # Platform constraints & conventions
+│       ├── prompts/             # On-demand component/API reference
+│       └── reference/hooks/     # Optional extra project-level hooks (not auto-loaded)
+├── LICENSE
 └── README.md
 ```
 

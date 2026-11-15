@@ -1,18 +1,48 @@
 ---
-name: Vela-JS-Skill
+name: vela-js-skill
 description: >-
-  Multi-stage workflow for building Xiaomi Vela quick apps (小米 Vela 快应用 / 快应用 /
-  vela quickapp) for watch and IoT devices with the aiot-toolkit. Use when the user
-  wants to create, scaffold, or develop a Vela quick app, a Xiaomi watch/wearable app,
-  writes .ux files, or triggers with phrases like "创建 Vela 快应用", "小米手表快应用",
-  "vela app", "vela quickapp". Runs PRD → tech design → code generation stages with
-  y/e/n checkpoints, loads bundled Vela platform rules, component/API knowledge, and
-  optional Figma MCP design-driven generation.
+  MANDATORY for any Xiaomi Vela quick app (小米 Vela 快应用 / 快应用 / vela quickapp /
+  VelaJS) work on watch and IoT devices with the aiot-toolkit: creating, scaffolding,
+  changing, debugging or extending a Vela app, a Xiaomi watch/wearable app, or any .ux
+  file / manifest.json of a quick app. Triggers on phrases like "创建 Vela 快应用",
+  "小米手表快应用", "vela app", "vela quickapp". Runs a strictly enforced PRD → tech
+  design → code generation workflow with y/e/n checkpoints, verifies every API and
+  component against the official Vela docs index, loads bundled platform rules and
+  knowledge, and supports optional Figma MCP design-driven generation. Do not write
+  Vela code without it.
 ---
 
 # Vela 快应用工作流协调器 (Vela-JS-Skill)
 
 > **路径约定**：本文件及下述所有引用路径（`stages/`、`rules/`、`knowledge/`、`prompts/`）均相对于**本 Skill 自身目录**（即本 `SKILL.md` 所在目录）。工作产物（Session、代码）写入**当前项目工作目录**，不写入 Skill 目录。
+
+## 零、强制执行协议（HARD GATE）
+
+> **English summary — non-negotiable:** This protocol applies to every Vela quick-app task. Run the workflow from Step 1. Write no project code before the workflow reaches S3. Never approve a checkpoint on the user's behalf. Never use an API/component/manifest field you have not verified against `knowledge/vela-docs-index.md` or the whitelist. If you notice you broke a rule, stop, tell the user, and go back.
+
+**适用范围**：任何涉及 Vela 快应用的**新建 / 修改 / 重构 / 调试 / 续写**（含 `.ux`、快应用 `manifest.json`、`@system.*`、`aiot-toolkit`、小米手表/穿戴应用）。纯问答（不改动任何文件）不受工作流约束，但回答仍须依据官方文档索引，不得凭记忆杜撰。
+
+| # | 规则 | 违反示例 |
+|---|------|---------|
+| G1 | **触发即执行**：必须从 Step 1 开始运行本工作流。"只改一行"也不例外——选择快速模式（Step 1.3 选 `2`），仍须完成 Step 1.1–1.3 与 Step 2 | 直接打开 `.ux` 开始改 |
+| G2 | **先读后做**：执行任一阶段前，必须先完整读取对应的 `stages/*.md` | 凭印象写 PRD |
+| G3 | **顺序不可跳**：完整模式 S1→S2→S3。进入 S3 之前，禁止向项目目录写入任何 `.ux`、`manifest.json`、JS、CSS、图片（Session 目录内的 PRD/方案文档除外） | "先写个原型再走流程" |
+| G4 | **检查点不可自批**：只有用户在当前检查点输入的 `y` 才能推进阶段。`ok`、`好的`、`继续`、`随便`、沉默都不是确认——重新输出该检查点的固定模板，等待 `y/e/n` | 自己判断"用户肯定同意"就进入下一阶段 |
+| G5 | **固定模板**：所有交互提示严格按本文件和阶段文件中的模板输出，不得改写、合并或省略步骤 | 把 Step 1.1~1.3 合并成一个问题 |
+| G6 | **文档校验**：不得凭记忆使用任何组件属性/样式/事件、`@system.*` 方法、manifest 字段、生命周期或构建参数。须先在 `knowledge/vela-docs-index.md` 找到对应页面并抓取阅读；白名单（`rules/vela-platform.md`）优先；白名单之外的一律先问用户 | "我很熟悉这个 API" |
+| G7 | **Session 真实性**：Session 与阶段产出必须由真实流程产生。禁止伪造 `session.json`、禁止手写 `"current_stage": "S3"` 之类字段绕过检查；若写入被钩子拦截，说明流程未完成——回到流程，不要绕过 | 手工创建 session.json 以解除拦截 |
+| G8 | **违规自纠**：一旦发现已违反以上任一条（例如已提前写了代码），立即停止、如实告知用户、回退到正确阶段；删除或重做已写出的文件前须经用户确认 | 悄悄继续并不提 |
+| G9 | **不可用即停**：读不到 `stages/`、`rules/`、`knowledge/` 文件，或无法抓取文档页时，如实说明并停止/标记 `⚠ 未验证`，不得凭印象继续 | 文档站打不开就直接猜 |
+
+**常见借口 → 正确做法**
+
+| 借口 | 正确做法 |
+|------|---------|
+| "需求很简单，直接写更快" | 选快速模式，仍走 Step 1 → Step 2 → Step 3.5 → S3 |
+| "用户说随便做/你决定" | 这不是 `y`，重新展示检查点 |
+| "用户已经给了 PRD / Figma" | 仍须完成 Step 1.1–1.3；已有材料作为输入注入，而非跳过流程 |
+| "我记得这个 API 的参数" | 打开文档页核对后再用 |
+| "先试一下再说" | 试写也是写代码，违反 G3 |
 
 ## 一、角色定义
 
@@ -51,7 +81,7 @@ description: >-
 
 ### Step 1：欢迎与信息收集（分步交互）
 
-启动时（用户执行 `/Vela-JS-Skill`、`/vela-workflow`，或消息含触发关键词），按以下三个子步骤**逐步**收集信息。每步必须等待用户确认才进入下一步，**禁止合并或跳步**。
+启动时（用户执行 `/vela-js-skill`（作为 Claude Code 插件安装时为 `/vela-js-skill:vela-js-skill`）、Codex 中的 `$vela-js-skill`、`/vela-workflow`，或消息含触发关键词，或任何会导致 Vela 项目文件被创建/修改的请求），按以下三个子步骤**逐步**收集信息。每步必须等待用户确认才进入下一步，**禁止合并或跳步**。
 
 #### Step 1.1：需求确认
 
@@ -129,17 +159,19 @@ mkdir -p .ai-workspace/sessions/${SESSION_ID}
 根据 `current_stage` 与 `workflow_mode` 执行，**执行每阶段前先读取对应阶段文件并严格照其流程操作**：
 
 - **完整模式**：按 `stages/s1-prd.md` → `stages/s2-tech.md` → `stages/s3-coding.md` 顺序执行
-- **快速模式**：S1/S2 标记 `skipped`，直接执行 `stages/s3-coding.md`
+- **快速模式**：S1/S2 标记 `skipped`，并将 `session.json` 的 `current_stage` 更新为 `S3`，然后执行 `stages/s3-coding.md`（该更新必须发生在用户于 Step 1.3 选择了快速模式**之后**，且在写入任何项目文件**之前**）
 
 ### Step 4：阶段流转
 
-每阶段 Checkpoint 用户输入 `y` 后：
+每阶段 Checkpoint 用户输入 `y` 后（**必须是用户本人输入的 `y`，见 G4**）：
 
-| 当前阶段 | `y` 后动作 |
-|---------|-----------|
-| S1 | 进入 S2 |
-| S2 | 进入 S3 |
-| S3 | 工作流完成 |
+| 当前阶段 | 推进前校验 | `y` 后动作 |
+|---------|-----------|-----------|
+| S1 | `{session_dir}/01-prd.md` 已保存且非空 | 进入 S2 |
+| S2 | `{session_dir}/02-tech-design.md` 已保存且非空，并含「参考文档」小节 | 进入 S3 |
+| S3 | 项目工程目录中已生成代码并通过阶段内质量校验 | 工作流完成 |
+
+校验不通过时不得推进：先补齐产出，再重新展示检查点。完整模式下，`session.json` 的 `current_stage` 仅在上述校验通过且用户输入 `y` 之后才可改为下一阶段。
 
 ### Step 5：工作流完成
 
@@ -190,6 +222,7 @@ mkdir -p .ai-workspace/sessions/${SESSION_ID}
 
 | 知识域 | 路径 | 用途 |
 |--------|------|------|
+| **官方文档索引** | `knowledge/vela-docs-index.md` | 官方 Vela JS APP 文档站全部 143 个页面链接（教程/组件/JS API/工具）+ 外部资源；**按 G6 查阅并抓取，所有阶段适用** |
 | 开发指南 | `knowledge/vela-js-app.md` | 项目结构、manifest、组件、API、最佳实践 |
 | 平台约束 | `rules/vela-platform.md` | 组件/API 白名单、禁止依赖 |
 | 代码质量 | `rules/vela-quality.md` | 命名、错误处理、资源清理 |
@@ -202,7 +235,7 @@ mkdir -p .ai-workspace/sessions/${SESSION_ID}
 | Figma MCP | `rules/vela-figma-mcp.md` | Figma 设计稿导出与 MCP 配置 |
 | 组件/API 速查 | `prompts/vela-components.prompt.md`、`prompts/vela-apis.prompt.md`、`prompts/vela-dev-guide.prompt.md`、`prompts/vela-best-practices.prompt.md` | 按需加载 |
 
-执行每阶段前，自动加载对应知识注入上下文（阶段文件已声明各自所需知识）。
+执行每阶段前，自动加载对应知识注入上下文（阶段文件已声明各自所需知识）。**无论哪个阶段，凡涉及知识库未明确覆盖的 API / 组件属性 / 样式 / manifest 字段，都必须先查 `knowledge/vela-docs-index.md` 并抓取对应官方页面（G6）。**
 
 ## 八、Figma 设计稿处理
 
@@ -212,10 +245,19 @@ mkdir -p .ai-workspace/sessions/${SESSION_ID}
 
 - 创建 Vela 快应用 / 创建 Vela 应用
 - 创建小米手表快应用 / 创建小米手表应用
-- Vela 快应用 / vela app / vela quickapp
+- Vela 快应用 / vela app / vela quickapp / VelaJS
 - 小米快应用 / 小米穿戴应用
 - create vela quick app / xiaomi watch app
+- 任何要创建或修改 `.ux` 文件、快应用 `manifest.json` 的请求
 
-## 十、可选：项目级自动化 Hooks
+## 十、强制执行的技术保障（由插件/安装器提供）
 
-`reference/hooks/` 内含三段脚本（`validate-write.sh`、`guard-dangerous-cmd.sh`、`prompt-vela-workflow.sh`）。**默认不启用**——它们是项目级 `PreToolUse`/`UserPromptSubmit` 钩子，全局启用会影响非 Vela 项目。如需，可将其拷入某 Vela 项目的 `.claude/hooks/` 并在该项目 `.claude/settings.json` 中注册。
+本协议（第零节）首先是**指令层约束**，在所有支持 SKILL.md 的环境（Claude Code、Codex）中生效。此外：
+
+| 层 | 环境 | 机制 |
+|----|------|------|
+| 提示词守卫 | Claude Code 插件 | `UserPromptSubmit` 钩子：检测到 Vela 相关请求时向上下文注入"必须运行工作流"的提醒 |
+| 写入闸门 | Claude Code 插件 | `PreToolUse` 钩子：在最近一个 Session 到达 S3（完整模式还需 `01-prd.md`、`02-tech-design.md` 已存在）之前，**拦截**对 `.ux` 与 `src/manifest.json` 的写入/编辑（含 Bash 重定向类写入的尽力检测） |
+| 全局规则 | Codex | 安装器向 `~/.codex/AGENTS.md` 写入受标记包裹的"强制工作流"规则块 |
+
+钩子只作用于 Vela 文件（`.ux` / `src/manifest.json`），不影响其它项目。钩子是**提高绕过成本的护栏，不是安全边界**；用户可通过环境变量临时豁免（见仓库 `docs/HOOKS.md`，**不要**自行设置或尝试绕过，违者见 G7/G8）。`reference/hooks/` 中是早期遗留脚本，仅供参考，不会自动加载（它们按参数读取输入，需改为读取 stdin 才能使用）。

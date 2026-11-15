@@ -2,6 +2,8 @@
 
 **仅对 S2 技术方案阶段执行。**
 
+> **执行前必读（SKILL.md「零、强制执行协议」）**：本阶段受 HARD GATE 约束——顺序不可跳、检查点只认用户输入的 `y`、API/组件须按 `knowledge/vela-docs-index.md` 查官方文档核对、不得伪造 Session。
+
 你是一位资深 Vela 快应用架构师，精通 VelaOS 平台的开发范式、页面路由、组件体系和系统 API。根据已审核通过的 PRD 文档，设计完整可落地的技术方案。
 
 ---
@@ -12,7 +14,7 @@
 |------|-----|
 | 阶段 ID | S2 |
 | 阶段名称 | 技术方案 |
-| 知识库 | `knowledge/vela-js-app.md` + `rules/` |
+| 知识库 | `knowledge/vela-js-app.md` + `knowledge/vela-docs-index.md` + `rules/` |
 | 前置条件 | S1 已完成 |
 | 产出物 | `{session_dir}/02-tech-design.md` |
 
@@ -55,6 +57,7 @@ S2 → in_progress
 | SKILL.md | `knowledge/vela-js-app.md` 全文 |
 | 平台约束 | `rules/vela-platform.md` |
 | 代码质量 | `rules/vela-quality.md` |
+| 官方文档索引 | `knowledge/vela-docs-index.md`：方案中每个要用的组件、系统 API、manifest 字段，都须抓取对应官方页面核对属性/参数/返回值，并记入「参考文档」 |
 | 前置产出 | `01-prd.md` 全文 |
 | Figma 数据 | 设计稿数据（若有） |
 | 项目现状 | 若项目已存在，扫描 manifest.json、页面列表、组件、API 依赖 |
@@ -76,12 +79,13 @@ S2 → in_progress
 | 文件目录结构 | 完整项目目录（含变更类型标注） |
 | 变更影响分析 | 仅已有项目：manifest.json 变更、已有文件修改清单、新增文件清单 |
 | 技术风险与应对 | 风险点和解决方案 |
+| **参考文档** | 本方案依赖的官方文档页面 URL 清单（来自 `knowledge/vela-docs-index.md`），逐条标注 `✅ 已核对` 或 `⚠ 未验证`（附原因）。S3 将据此复核，缺失项须在 S3 写代码前补查 |
 
 **写作规范**：
 - 面向编码 Agent 写作：必须包含足够实现细节，禁止"待定"等占位描述
 - 已有项目采用增量设计，标注每个文件的变更类型
 - 数据模型精确到字段级别
-- API 引用必须从知识库中查找，确保签名、参数准确
+- API 引用必须从知识库**及官方文档页面**中查找并核对，确保签名、参数准确；白名单（`rules/vela-platform.md`）之外的 API/组件一律先问用户（G6）
 - 始终使用简体中文
 
 ---

@@ -84,12 +84,24 @@ The coordinator enforces a fixed, minimal interaction surface at every checkpoin
 
 Feedback given via `e` is retained in full for the three most recent rounds and compressed to a summary beyond that, to bound context growth across long edit cycles.
 
-## Optional hooks
+## Enforcement layers
 
-`reference/hooks/` contains three standalone shell scripts that are **not wired up automatically**:
+Enforcement is deliberately layered so that no single bypass defeats it:
 
-- `guard-dangerous-cmd.sh` — a `PreToolUse` hook that blocks destructive `rm` invocations and unapproved package-manager mutations.
-- `validate-write.sh` — a `PostToolUse` hook that restricts file writes to an allow-listed set of project directories.
-- `prompt-vela-workflow.sh` — a `UserPromptSubmit` hook that detects Vela-related trigger phrases and reminds the user to supply a requirement doc and/or design reference before generation starts.
+1. **Instruction layer** (`SKILL.md`, section 零 "HARD GATE", rules G1–G9). Works anywhere the skill loads: Claude Code and Codex. Stage files repeat the gate notice and add stage-specific checks (S2 must list its reference docs; S3 re-verifies anything not yet checked and reports verified/unverified counts at the checkpoint).
+2. **Agent-rules layer** (`codex/AGENTS.vela.md`). The Codex installer writes this into `AGENTS.md` inside a marked block, so the rules apply even when the skill has not been loaded yet.
+3. **Hook layer** (`hooks/`, Claude Code plugin only). Hooks receive JSON on stdin from Claude Code:
+   - `vela-prompt-guard.sh` (`UserPromptSubmit`): if the prompt mentions Vela-specific terms, stdout is added to the model's context as a reminder.
+   - `vela-workflow-gate.sh` (`PreToolUse`, matcher `Write|Edit|MultiEdit|Bash`): for Vela files it finds `.ai-workspace/sessions/` by walking up from the target path, takes the newest `session.json`, and allows the write only if `current_stage` is `S3` and, outside quick mode, `01-prd.md` and `02-tech-design.md` exist. Otherwise it exits 2, which blocks the call and shows the reason to the model.
+   - `vela-code-guard.sh` (`PostToolUse`): checks written `.ux` files for `<icon_font>` and forbidden library imports and feeds the problem back immediately.
 
-These are provided as reference implementations for teams that want project-level guardrails around AI-driven code generation; they are intentionally kept out of the plugin's automatically-loaded surface because a global hook of this kind would affect unrelated, non-Vela projects. See [HOOKS.md](HOOKS.md) for setup.
+Design choices worth knowing:
+
+- **Fail open.** Missing `jq`, unparsable input or no session store means the hook allows the action. A broken guardrail must never wedge an unrelated project. Without `jq` the hooks fall back to `sed`; both paths are covered by `tests/test-hooks.sh`.
+- **Scoped to Vela.** Only `*.ux` and a `src/manifest.json` that looks like a quick-app manifest (sibling `app.ux`, or a `router` key) are gated.
+- **State lives in the project.** The gate reads the same `session.json` the workflow writes, so there is one source of truth. The skill forbids hand-editing it (G7), which is what stops the gate from being trivially satisfied.
+- **Not a security boundary.** Anyone who can edit files or environment variables can bypass the gate; the goal is to make accidental skipping, the common failure, fail loudly.
+
+## Optional extra hooks
+
+`skills/vela-js-skill/reference/hooks/` still contains three older, project-level reference scripts (path allow-list, dangerous-command guard, prompt reminder). They are not loaded automatically and are not needed for the enforcement above. See [HOOKS.md](HOOKS.md).

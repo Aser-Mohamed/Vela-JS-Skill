@@ -1,51 +1,67 @@
-# Optional safety hooks
+# Workflow enforcement hooks
 
-Vela-JS-Skill ships three reference hook scripts under `skills/vela-js-skill/reference/hooks/`. They are **disabled by default** and are not registered anywhere automatically — they're project-level Claude Code hooks, and enabling them globally would affect every project you use Claude Code in, not just Vela projects.
+Vela-JS-Skill ships three hooks that are loaded automatically when you install the plugin in **Claude Code**. They make it hard for the model to skip the workflow. (Codex does not use these hooks; see [Codex](#codex).)
 
-Use these if you want extra guardrails around AI-driven code generation on a specific Vela project.
+> These are guardrails, not a security boundary. They exist to stop accidental shortcuts.
 
-## What each hook does
+## What they do
 
-| Script | Hook event | Behavior |
-|---|---|---|
-| `guard-dangerous-cmd.sh` | `PreToolUse` | Inspects a proposed shell command before it runs. Blocks destructive recursive deletes (e.g. `rm -rf` against the repo root, home directory, or `node_modules`) and unapproved package-manager mutations (`npm install`/`add`/`remove`, etc.), requiring explicit user confirmation instead. |
-| `validate-write.sh` | `PostToolUse` | Checks that a file write landed inside an allow-listed set of directories (`src/`, `pages/`, `.ai-workspace/`, `.claude/`, `.github/`, `common/`) relative to the project root, flagging writes outside that scope. |
-| `prompt-vela-workflow.sh` | `UserPromptSubmit` | Scans the incoming prompt for Vela-related trigger phrases and, if matched, reminds the user to provide a requirement document and/or design reference before generation begins. |
+| Hook | Event | Script | Behaviour |
+|---|---|---|---|
+| Prompt guard | `UserPromptSubmit` | `hooks/vela-prompt-guard.sh` | If the prompt mentions Vela-specific terms (`vela`, `quickapp`, `快应用`, `.ux`, `aiot`, `小米手表`, …) it adds a reminder to the model's context to use the `vela-js-skill` workflow. If an unfinished session exists it tells the model to offer resuming it. Never blocks a prompt. |
+| Write gate | `PreToolUse` on `Write`, `Edit`, `MultiEdit`, `Bash` | `hooks/vela-workflow-gate.sh` | Blocks writes to `*.ux` and quick-app `src/manifest.json` unless the newest session in `.ai-workspace/sessions/` is at stage `S3` and, in full mode, `01-prd.md` and `02-tech-design.md` exist. For `Bash`, it detects redirects (`>`, `>>`), `sed -i`, `tee`, `cp`, `mv`, `install` and `dd` aimed at `.ux` files; reading a `.ux` file is allowed. |
+| Code guard | `PostToolUse` on `Write`, `Edit`, `MultiEdit` | `hooks/vela-code-guard.sh` | After a `.ux` file is written, flags `<icon_font>` and imports of forbidden libraries (`vue`, `react`, `angular`, `axios`, `lodash`, `moment`, `echarts`, `antd`, `element-ui`, `vant`) so the model fixes them right away. |
 
-Each script follows the standard Claude Code hook exit-code contract: exit `0` to allow, exit `2` to block with a message.
+Scope: only Vela files are affected. Other projects, other file types and other `manifest.json` files (for example browser extensions) are left alone. If a hook cannot read its input, or there is no session store, it allows the action.
 
-## Enabling a hook for one project
+## What you will see when it blocks
 
-1. Copy the script(s) you want into that project's local hooks directory:
+```
+VELA-JS-SKILL WORKFLOW GATE — write blocked
+Target: /path/to/src/pages/index/index.ux
+This project is a Vela quick app, and no workflow session has reached stage S3 yet ...
+```
 
-   ```bash
-   mkdir -p .claude/hooks
-   cp <plugin-install-path>/skills/vela-js-skill/reference/hooks/guard-dangerous-cmd.sh .claude/hooks/
-   chmod +x .claude/hooks/guard-dangerous-cmd.sh
-   ```
+The model is told to start the workflow (or go back to the right stage) instead of working around the block. The skill also forbids creating or editing session files by hand (rule G7).
 
-2. Register it in that project's `.claude/settings.json`:
+## Turning the gate off temporarily
 
-   ```json
-   {
-     "hooks": {
-       "PreToolUse": [
-         {
-           "matcher": "Bash",
-           "hooks": [
-             { "type": "command", "command": ".claude/hooks/guard-dangerous-cmd.sh" }
-           ]
-         }
-       ]
-     }
-   }
-   ```
+Only you, the user, should do this. Set the environment variable before starting Claude Code:
 
-   Adjust the `matcher` and hook event (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`) to match the script you're registering — see the table above.
+```bash
+VELA_WORKFLOW_BYPASS=1 claude
+```
 
-3. Before relying on `validate-write.sh` in your own project, edit its `PROJECT_ROOT` variable to match your actual project path; it ships with a placeholder path from the original author's environment.
+It silences the prompt guard and the write gate for that session. Unset it to re-enable. To remove the hooks permanently, uninstall the plugin (`/plugin uninstall vela-js-skill@vela-js-skill`).
 
-## Notes
+## Requirements
 
-- These scripts are provided as a starting point, not a complete security boundary. Review and adapt them to your own project's directory layout and risk tolerance before relying on them.
-- Because they're registered per-project rather than through the plugin itself, updating the plugin does not automatically update copies of these scripts you've placed into a project — re-copy them after a plugin update if you want the latest version.
+- `bash` (on Windows: Git Bash or WSL; Claude Code on Windows normally provides this).
+- `jq` is optional. Without it the hooks use a `sed` fallback.
+
+## Troubleshooting
+
+| Symptom | Likely cause and fix |
+|---|---|
+| Write blocked right after finishing S3 | The newest session's `session.json` does not say `"current_stage": "S3"` yet, or (full mode) `01-prd.md` / `02-tech-design.md` is missing from that session folder. Let the workflow update it; do not edit it by hand. |
+| Gate blocks a `.ux` file in a project with no workflow | Expected: that is the purpose. Use quick mode in Step 1.3, or set `VELA_WORKFLOW_BYPASS=1` if you really want to skip. |
+| An old session unlocks writes | The gate uses the **newest** `session.json` by modification time. Start a new session for new work, or delete finished sessions. |
+| Hooks do nothing | Check `/hooks` in Claude Code, confirm the plugin is enabled with `/plugin`, and that `bash` is on your `PATH`. |
+
+## Testing
+
+```bash
+bash tests/test-hooks.sh        # runs every case with jq, then again without jq
+```
+
+The suite covers session states, quick versus full mode, newest-session precedence, the bypass variable, manifest detection, `Bash` write detection, Windows-style paths and fail-open behaviour.
+
+## Codex
+
+Codex does not run these hooks. On Codex, enforcement is the skill's hard-gate rules plus the managed block that `install/install-codex.sh` writes into `AGENTS.md`. That is instruction-level, so it relies on the model following it.
+
+## Older reference hooks (legacy, not functional as-is)
+
+`skills/vela-js-skill/reference/hooks/` holds three earlier scripts (`validate-write.sh`, `guard-dangerous-cmd.sh`, `prompt-vela-workflow.sh`). They are **not** loaded automatically and are kept only for reference.
+
+They read their input from the first command-line argument (`$1`), but Claude Code delivers hook input as JSON on **stdin**. Registered unchanged, they would see an empty argument and allow everything. To reuse one, adapt it to read stdin the way `hooks/lib.sh` does. `validate-write.sh` also contains a placeholder `PROJECT_ROOT` that must be edited. The plugin hooks above supersede them.

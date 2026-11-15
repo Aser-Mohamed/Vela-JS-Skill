@@ -11,7 +11,7 @@ This walks through a full run of Vela-JS-Skill from a cold start to a finished p
 
 ## Model recommendation
 
-Vela-JS-Skill's three stages ask the model to do three different kinds of work in sequence: turning a vague request into a structured PRD, translating that PRD into an architecture that respects the Vela component/API whitelist, and then writing conformant `.ux` code against that architecture. Because each stage's quality compounds into the next, using Anthropic's most capable model — **Claude Opus 5.5** — for the session minimizes compounding errors and reduces how many `e` (edit) rounds you need. Faster/lower-cost models can be used for quick, well-specified apps, but complex or design-driven builds benefit noticeably from Opus 5.5.
+Vela-JS-Skill's three stages ask the model to do three different kinds of work in sequence: turning a vague request into a structured PRD, translating that PRD into an architecture that respects the Vela component/API whitelist, and then writing conformant `.ux` code against that architecture. Because each stage's quality compounds into the next, using an Opus-class model — **Claude Opus 5.5** — for the session minimizes compounding errors and reduces how many `e` (edit) rounds you need. Faster/lower-cost models can be used for quick, well-specified apps, but complex or design-driven builds benefit noticeably from Opus 5.5.
 
 Model access and billing are provided directly by Anthropic through your Claude subscription or API account — the skill itself has no separate licensing cost.
 
@@ -20,8 +20,10 @@ Model access and billing are provided directly by Anthropic through your Claude 
 From inside your project directory, either describe what you want directly, or invoke the skill explicitly:
 
 ```
-/vela-js-skill
+/vela-js-skill:vela-js-skill
 ```
+
+On Codex, use `$vela-js-skill` instead. You can also just describe the task ("create a Vela app that…"); the skill triggers automatically.
 
 You'll see:
 
@@ -107,3 +109,14 @@ When you provide a Figma link, the skill:
 4. Threads the design data into the context for every subsequent stage, so layout, spacing, and visual details in the PRD, technical design, and generated code all trace back to the source design.
 
 If no Figma MCP connector is configured in your environment, the skill degrades gracefully: it lets you know, and continues in description/screenshot-driven mode instead of failing outright.
+
+## What "strict" means in practice
+
+The skill enforces its own process, so some things will not happen even if you ask casually:
+
+- **No code before S3.** If you say "just write the page", Claude will still run Step 1 and offer quick mode. On Claude Code the write gate will also block `.ux` writes until a session reaches S3.
+- **Only `y` approves.** "ok", "continue" and "your call" are not approval; the checkpoint is shown again.
+- **Docs, not memory.** Components, properties, `@system.*` methods and manifest fields are checked against the official pages in `knowledge/vela-docs-index.md`. Anything that cannot be verified is marked `⚠ unverified` in the tech design and in the S3 summary.
+- **Whitelist first.** An API the official docs describe but the platform whitelist does not list (for example `request`, `bluetooth`, `zip`) is not used without your explicit approval.
+
+Quick mode is the supported way to move fast on small changes; it keeps the same rules with a lighter plan.

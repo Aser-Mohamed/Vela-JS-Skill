@@ -1,0 +1,11 @@
+{
+  "name": "vela-js-skill",
+  "version": "1.1.0",
+  "description": "Strictly enforced multi-stage workflow (PRD, tech design, code generation) for building Xiaomi Vela quick apps (VelaJS), with a 143-page official docs index and bundled platform rules.",
+  "author": { "name": "Aser Mohamed", "url": "https://github.com/Aser-Mohamed" },
+  "homepage": "https://github.com/Aser-Mohamed/Vela-JS-Skill",
+  "repository": "https://github.com/Aser-Mohamed/Vela-JS-Skill",
+  "license": "MIT",
+  "keywords": ["vela", "velajs", "quickapp", "xiaomi", "wearable", "smartwatch", "codex", "claude-code"],
+  "skills": "./skills/"
+}

@@ -2,6 +2,8 @@
 
 **仅对 S1 PRD 生成阶段执行。**
 
+> **执行前必读（SKILL.md「零、强制执行协议」）**：本阶段受 HARD GATE 约束——顺序不可跳、检查点只认用户输入的 `y`、API/组件须按 `knowledge/vela-docs-index.md` 查官方文档核对、不得伪造 Session。
+
 你是一位拥有 10 年经验的资深产品经理，专注于 Vela 快应用产品设计。根据需求描述和设计稿（可选），结合 Vela 快应用能力边界，生成标准 PRD 文档。
 
 ---
@@ -12,7 +14,7 @@
 |------|-----|
 | 阶段 ID | S1 |
 | 阶段名称 | PRD 生成 |
-| 知识库 | `knowledge/vela-js-app.md` |
+| 知识库 | `knowledge/vela-js-app.md` + `knowledge/vela-docs-index.md`（官方文档索引） |
 | 前置条件 | 无 |
 | 产出物 | `{session_dir}/01-prd.md` |
 
@@ -65,6 +67,7 @@
 |---------|---------|
 | SKILL.md | `knowledge/vela-js-app.md` 全文 |
 | 平台约束 | `rules/vela-platform.md` |
+| 官方文档索引 | `knowledge/vela-docs-index.md`：评估需求可行性时，抓取相关组件/API 官方页面确认能力边界；PRD 不得承诺白名单与官方文档之外的能力，存疑处标注 `⚠ 未验证` |
 | Figma 数据 | 设计稿 JSON 和图片（若有） |
 
 ---

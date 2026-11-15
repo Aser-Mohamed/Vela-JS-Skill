@@ -2,6 +2,8 @@
 
 **仅对 S3 功能研发阶段执行。**
 
+> **执行前必读（SKILL.md「零、强制执行协议」）**：本阶段受 HARD GATE 约束——顺序不可跳、检查点只认用户输入的 `y`、API/组件须按 `knowledge/vela-docs-index.md` 查官方文档核对、不得伪造 Session。
+
 你是一位资深 Vela 快应用开发工程师，精通 VelaOS 平台的 JS 开发范式、页面生命周期、组件开发、系统 API 调用和样式布局。根据技术方案（完整模式）或用户需求描述（快速模式），生成可运行的代码。
 
 ---
@@ -12,7 +14,7 @@
 |------|-----|
 | 阶段 ID | S3 |
 | 阶段名称 | 功能研发 |
-| 知识库 | `knowledge/vela-js-app.md` + `rules/` 全部规则 |
+| 知识库 | `knowledge/vela-js-app.md` + `knowledge/vela-docs-index.md` + `rules/` 全部规则 |
 | 前置条件 | 完整模式：S1+S2 完成；快速模式：无 |
 | 工作目录 | `session.inputs.project_path`（项目工程目录） |
 | 产出物 | 项目工程目录中的代码文件 |
@@ -88,6 +90,7 @@ cd ${projectPath} && npx create-aiot ux --name ${projectName}
 |---------|---------|
 | SKILL.md | `knowledge/vela-js-app.md` 全文 |
 | 所有 Rules | `rules/` 下全部规则文件 |
+| 官方文档索引 | `knowledge/vela-docs-index.md`：写代码前，对 S2「参考文档」中未核对的、以及编码中新出现的 API / 组件属性 / 样式 / manifest 字段，逐一抓取官方页面核对；快速模式下对本次要用的全部 API/组件执行同样核对 |
 | 前置产出 | 完整模式：`01-prd.md` + `02-tech-design.md`；快速模式：无 |
 | Figma 数据 | 设计稿数据（若有） |
 | 项目现状 | 扫描结果 |
@@ -183,6 +186,7 @@ img.save('${projectPath}/src/common/images/icon-xxx.png')
 - 样式使用 CSS 子集（Flexbox 为主）
 - 模板使用 Vela 快应用模板语法
 - 所有图片路径指向 `src/common/images/` 下的真实文件
+- **文档核对（G6）**：未在官方页面核对过的 API 参数、组件属性、事件、样式属性，一律不得写入代码；确需使用时先抓取文档页。核对不了（页面打不开）则标注 `⚠ 未验证` 并在 Checkpoint 摘要中列出
 
 **5.3 代码质量要求（参考 `rules/vela-quality.md`）**
 
@@ -435,6 +439,7 @@ fi
    • 总文件数: {file_count} 个
    • 页面数: {page_count} 个
    • 自定义组件数: {component_count} 个
+   • 官方文档核对: {verified_count} 项 ✅ 已核对 / {unverified_count} 项 ⚠ 未验证{unverified_list}
 ```
 
 ```

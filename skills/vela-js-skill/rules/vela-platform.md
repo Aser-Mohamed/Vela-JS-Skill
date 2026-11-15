@@ -19,6 +19,12 @@ div, list, list-item, text, image, input, scroll, swiper, switch, slider, progre
 
 router, app, fetch, storage, device, audio, prompt, sensor, vibrator, network, brightness, volume, battery, geolocation, record, file, crypto, configuration, interconnect, messagecenter
 
+## 文档核对规则（强制）
+
+- 白名单是**上限**，不是"我记得"的替代品：用到任何组件属性/事件/样式、API 方法/参数/返回值、manifest 字段前，须在 `knowledge/vela-docs-index.md` 找到官方页面并核对。
+- 官方站点中**有文档但不在上述白名单内**的接口（索引中标 **N** 的页面，如 `request`、`uploadtask`、`event`、`zip`、`bluetooth`）：**禁止使用，除非用户明确同意**；先向用户说明原因与影响。
+- 白名单中的 `messagecenter` 在英文文档导航中无独立页面：使用前标注 `⚠ 未验证`，并核对中文文档或用户现有代码。
+
 ## 禁止的第三方依赖
 
 | 类别 | 禁止项 | 替代方案 |
