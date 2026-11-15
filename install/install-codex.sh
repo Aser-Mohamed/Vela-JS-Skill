@@ -88,6 +88,7 @@ else
   cat "$tmp" > "$AGENTS_FILE"; rm -f "$tmp"
 fi
 
+if [ "$DRY" = 1 ]; then echo "Dry run complete - nothing was changed."; exit 0; fi
 echo "Installed vela-js-skill for Codex ($SCOPE scope)."
 echo "  skill : $DEST"
 echo "  rules : $AGENTS_FILE"

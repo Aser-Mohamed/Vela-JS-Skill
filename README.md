@@ -156,29 +156,45 @@ The same skill runs on Codex. There are two ways to install it; **Option A is re
 
 ### Option A — installer script (recommended)
 
+Clone the repository, then run the installer for your system.
+
+**Windows (PowerShell)** — no bash needed:
+
+```powershell
+git clone https://github.com/Aser-Mohamed/Vela-JS-Skill.git
+cd Vela-JS-Skill
+powershell -ExecutionPolicy Bypass -File install\install-codex.ps1
+```
+
+`-ExecutionPolicy Bypass` applies to this one command only and lets Windows run the script from a fresh clone. If you use PowerShell 7, replace `powershell` with `pwsh`.
+
+**macOS / Linux (bash):**
+
 ```bash
 git clone https://github.com/Aser-Mohamed/Vela-JS-Skill.git
 cd Vela-JS-Skill
 bash install/install-codex.sh
 ```
 
-This does two things for **all your projects**:
+Both installers do the same two things for **all your projects**:
 
-| What | Where |
+| What | Where (Windows / macOS-Linux) |
 |---|---|
-| Copies the skill | `~/.agents/skills/vela-js-skill/` |
-| Adds the mandatory-workflow rules (in a marked, removable block) | `~/.codex/AGENTS.md` (or `$CODEX_HOME/AGENTS.md`) |
+| Copies the skill | `%USERPROFILE%\.agents\skills\vela-js-skill\` / `~/.agents/skills/vela-js-skill/` |
+| Adds the mandatory-workflow rules (in a marked, removable block) | `%USERPROFILE%\.codex\AGENTS.md` / `~/.codex/AGENTS.md` (or `$CODEX_HOME/AGENTS.md` if set) |
 
 Then start a new Codex session, run `/skills` to confirm `vela-js-skill` is listed, and use it with `$vela-js-skill` or just describe a Vela task.
 
-| Variant | Command |
-|---|---|
-| One project only (run from the project root) | `bash install/install-codex.sh --project` |
-| Preview without changing anything | `bash install/install-codex.sh --dry-run` |
-| Remove it (add `--project` for a project install) | `bash install/install-codex.sh --uninstall` |
-| Update after a `git pull` | run the installer again (it is idempotent) |
+| Variant | Windows (PowerShell) | macOS / Linux |
+|---|---|---|
+| One project only (run from the project root) | `... install-codex.ps1 -Project` | `bash install/install-codex.sh --project` |
+| Preview without changing anything | `... install-codex.ps1 -DryRun` | `bash install/install-codex.sh --dry-run` |
+| Remove it (add the project flag for a project install) | `... install-codex.ps1 -Uninstall` | `bash install/install-codex.sh --uninstall` |
+| Update after a `git pull` | run the installer again (it is idempotent) | run the installer again |
 
-Your own content in `AGENTS.md` is never touched; only the block between the `vela-js-skill` markers is managed.
+(`...` stands for `powershell -ExecutionPolicy Bypass -File install\`.) Your own content in `AGENTS.md` is never touched; only the block between the `vela-js-skill` markers is managed.
+
+> **WSL note:** running the `.sh` installer inside WSL installs into the *Linux* home directory. If Codex runs natively on Windows, use the PowerShell installer so the files land in your Windows profile.
 
 ### Option B — Codex plugin marketplace
 
@@ -259,7 +275,7 @@ Models like to skip steps. Vela-JS-Skill makes that hard, in layers:
 | **Write gate** (`PreToolUse` hook) | yes | no | **Blocks** writes to `*.ux` and quick-app `src/manifest.json` (including `Bash` redirects, `sed -i`, `tee`, `cp`, `mv`) until the newest session has reached S3 and, in full mode, `01-prd.md` and `02-tech-design.md` exist. |
 | **Code guard** (`PostToolUse` hook) | yes | no | Flags `<icon_font>` and forbidden third-party imports in freshly written `.ux` files so they are fixed immediately. |
 
-The hooks only act on Vela files. Other projects, and other `manifest.json` files such as browser extensions, are not affected. If a hook cannot parse its input it allows the action rather than blocking your work.
+On Windows the hooks run through `bash` (Git for Windows' Git Bash, which Claude Code uses on Windows, or WSL). The hooks only act on Vela files. Other projects, and other `manifest.json` files such as browser extensions, are not affected. If a hook cannot parse its input it allows the action rather than blocking your work.
 
 These are guardrails that raise the cost of skipping the process, not a security boundary: a determined model or user can route around them. Details, the temporary opt-out and troubleshooting are in [docs/HOOKS.md](docs/HOOKS.md). The hooks ship with a test suite (`bash tests/test-hooks.sh`).
 
@@ -300,7 +316,8 @@ Vela-JS-Skill/
 ├── codex/
 │   └── AGENTS.vela.md           # Mandatory-workflow rules installed into Codex AGENTS.md
 ├── install/
-│   └── install-codex.sh         # Codex installer / uninstaller
+│   ├── install-codex.ps1        # Codex installer / uninstaller (Windows PowerShell)
+│   └── install-codex.sh         # Codex installer / uninstaller (macOS / Linux bash)
 ├── tests/
 │   ├── test-hooks.sh            # Hook behaviour tests
 │   └── check-docs-links.sh      # Verifies every URL in the docs index

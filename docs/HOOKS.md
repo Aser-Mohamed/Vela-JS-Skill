@@ -36,7 +36,7 @@ It silences the prompt guard and the write gate for that session. Unset it to re
 
 ## Requirements
 
-- `bash` (on Windows: Git Bash or WSL; Claude Code on Windows normally provides this).
+- `bash` on your `PATH`. On Windows install [Git for Windows](https://git-scm.com/download/win) (provides Git Bash) or use WSL; if hooks seem to do nothing on Windows, this is the first thing to check.
 - `jq` is optional. Without it the hooks use a `sed` fallback.
 
 ## Troubleshooting
