@@ -1,24 +1,16 @@
 <#
-.SYNOPSIS
-  Vela-JS-Skill - Windows installer for OpenAI Codex (CLI / IDE extension / app).
+Vela-JS-Skill - installer for OpenAI Codex on Windows (PowerShell 5.1+ / 7).
 
-.DESCRIPTION
-  Same behaviour as install/install-codex.sh, for PowerShell (no bash needed).
+  powershell -ExecutionPolicy Bypass -File install\install-codex.ps1              # user scope (all projects)
+  ... -Project     # this project only (run from the project root)
+  ... -Uninstall   # remove (add -Project for a project install)
+  ... -DryRun      # show what would happen
 
-    powershell -ExecutionPolicy Bypass -File install\install-codex.ps1              # user scope (all projects)
-    powershell -ExecutionPolicy Bypass -File install\install-codex.ps1 -Project     # this project only (run from its root)
-    powershell -ExecutionPolicy Bypass -File install\install-codex.ps1 -Uninstall   # remove (add -Project for a project install)
-    powershell -ExecutionPolicy Bypass -File install\install-codex.ps1 -DryRun      # show what would happen
-
-  1. copies skills\vela-js-skill  ->  <skills dir>\vela-js-skill
-       user scope:    %USERPROFILE%\.agents\skills   (override with env VELA_CODEX_SKILLS_DIR)
-       project scope: .\.agents\skills
-  2. adds the "mandatory workflow" rules to AGENTS.md inside a marked block (updated/removed in place)
-       user scope:    %CODEX_HOME%\AGENTS.md         (CODEX_HOME defaults to %USERPROFILE%\.codex)
-       project scope: .\AGENTS.md
-  Re-running is safe (idempotent). Your own AGENTS.md content is never touched.
+Copies skills\{vela-js-skill,vela-optimize,vela-ui-design} into
+  user scope:    %USERPROFILE%\.agents\skills   (override with $env:VELA_CODEX_SKILLS_DIR)
+  project scope: .\.agents\skills
+Plain skills only: nothing is written to AGENTS.md. A legacy 1.x managed block is removed if found.
 #>
-[CmdletBinding()]
 param(
   [switch]$Project,
   [switch]$Uninstall,
@@ -26,12 +18,12 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-$Src       = Split-Path -Parent $PSScriptRoot
-$SkillSrc  = Join-Path $Src 'skills\vela-js-skill'
-$RulesSrc  = Join-Path $Src 'codex\AGENTS.vela.md'
-$Begin     = '<!-- BEGIN vela-js-skill (managed block - do not edit) -->'
-$End       = '<!-- END vela-js-skill -->'
-$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+$Src        = Split-Path -Parent $PSScriptRoot
+$SkillsSrc  = Join-Path $Src 'skills'
+$SkillNames = @('vela-js-skill','vela-optimize','vela-ui-design')
+$Begin      = '<!-- BEGIN vela-js-skill (managed block - do not edit) -->'
+$End        = '<!-- END vela-js-skill -->'
+$Utf8NoBom  = New-Object System.Text.UTF8Encoding($false)
 
 if ($Project) {
   $Scope      = 'project'
@@ -44,67 +36,48 @@ if ($Project) {
   if ($env:CODEX_HOME) { $CodexHome = $env:CODEX_HOME } else { $CodexHome = Join-Path $HOME '.codex' }
   $AgentsFile = Join-Path $CodexHome 'AGENTS.md'
 }
-$Dest = Join-Path $SkillsDir 'vela-js-skill'
 
 function Say([string]$m) { if ($DryRun) { Write-Host "[dry-run] $m" } }
 
-# Remove the managed block (and the blank lines before it) from a string.
-function Remove-Block([string]$text) {
+function Remove-LegacyBlock {
+  if (-not (Test-Path -LiteralPath $AgentsFile)) { return }
+  $cur = [System.IO.File]::ReadAllText($AgentsFile, $Utf8NoBom)
+  if (-not $cur.Contains($Begin)) { return }
+  if ($DryRun) { Say "remove legacy managed block from $AgentsFile"; return }
   $pattern = '(\r?\n)*' + [regex]::Escape($Begin) + '.*?' + [regex]::Escape($End) + '(\r?\n)?'
-  return [regex]::Replace($text, $pattern, '', [System.Text.RegularExpressions.RegexOptions]::Singleline)
+  $new = ([regex]::Replace($cur, $pattern, '', [System.Text.RegularExpressions.RegexOptions]::Singleline)).TrimEnd()
+  if ($new.Length -gt 0) { [System.IO.File]::WriteAllText($AgentsFile, $new + "`n", $Utf8NoBom) }
+  else { Remove-Item -LiteralPath $AgentsFile -Force }
 }
 
-function Read-Text([string]$path) { return [System.IO.File]::ReadAllText($path, $Utf8NoBom) }
-
 if ($Uninstall) {
-  if ($DryRun) { Say "remove $Dest" }
-  elseif (Test-Path -LiteralPath $Dest) { Remove-Item -LiteralPath $Dest -Recurse -Force }
-
-  if ((Test-Path -LiteralPath $AgentsFile)) {
-    $cur = Read-Text $AgentsFile
-    if ($cur.Contains($Begin)) {
-      $new = (Remove-Block $cur).TrimEnd()
-      if ($DryRun) { Say "remove managed block from $AgentsFile" }
-      elseif ($new.Length -gt 0) { [System.IO.File]::WriteAllText($AgentsFile, $new + "`n", $Utf8NoBom) }
-      else { Remove-Item -LiteralPath $AgentsFile -Force }
-    }
+  foreach ($n in $SkillNames) {
+    $d = Join-Path $SkillsDir $n
+    if ($DryRun) { Say "remove $d" }
+    elseif (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force }
   }
-  Write-Host "Removed vela-js-skill ($Scope scope). Restart Codex."
+  Remove-LegacyBlock
+  Write-Host "Removed Vela-JS-Skill skills ($Scope scope). Restart Codex."
   exit 0
 }
 
-if (-not (Test-Path -LiteralPath (Join-Path $SkillSrc 'SKILL.md'))) {
-  Write-Error "error: $SkillSrc\SKILL.md not found (run this script from a full clone of the repo)"
-}
-if (-not (Test-Path -LiteralPath $RulesSrc)) { Write-Error "error: $RulesSrc not found" }
-
-# 1) skill
-if ($DryRun) {
-  Say "create $SkillsDir"
-  Say "replace $Dest with a copy of $SkillSrc"
-} else {
-  New-Item -ItemType Directory -Force -Path $SkillsDir | Out-Null
-  if (Test-Path -LiteralPath $Dest) { Remove-Item -LiteralPath $Dest -Recurse -Force }
-  Copy-Item -LiteralPath $SkillSrc -Destination $Dest -Recurse -Force
+foreach ($n in $SkillNames) {
+  if (-not (Test-Path -LiteralPath (Join-Path (Join-Path $SkillsSrc $n) 'SKILL.md'))) {
+    Write-Error "error: skills\$n\SKILL.md not found (run this script from a full clone of the repo)"
+  }
 }
 
-# 2) AGENTS.md block (replace in place if it already exists)
-if ($DryRun) {
-  Say "write managed block to $AgentsFile"
-} else {
-  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $AgentsFile) | Out-Null
-  $base = ''
-  if (Test-Path -LiteralPath $AgentsFile) { $base = (Remove-Block (Read-Text $AgentsFile)).TrimEnd() }
-  $rules = (Read-Text $RulesSrc).TrimEnd()
-  $out = ''
-  if ($base.Length -gt 0) { $out = $base + "`n`n" }
-  $out = $out + $Begin + "`n" + $rules + "`n" + $End + "`n"
-  [System.IO.File]::WriteAllText($AgentsFile, $out, $Utf8NoBom)
+if ($DryRun) { Say "create $SkillsDir" } else { New-Item -ItemType Directory -Force -Path $SkillsDir | Out-Null }
+foreach ($n in $SkillNames) {
+  $from = Join-Path $SkillsSrc $n
+  $to   = Join-Path $SkillsDir $n
+  if ($DryRun) { Say "replace $to with a copy of $from"; continue }
+  if (Test-Path -LiteralPath $to) { Remove-Item -LiteralPath $to -Recurse -Force }
+  Copy-Item -LiteralPath $from -Destination $to -Recurse -Force
 }
+Remove-LegacyBlock
 
 if ($DryRun) { Write-Host "Dry run complete - nothing was changed."; exit 0 }
-Write-Host "Installed vela-js-skill for Codex ($Scope scope)."
-Write-Host "  skill : $Dest"
-Write-Host "  rules : $AgentsFile"
-Write-Host "Start a new Codex session, then run:  /skills   (it should list vela-js-skill)"
-Write-Host 'Use it with:  $vela-js-skill  or just describe a Vela quick-app task.'
+Write-Host "Installed Vela-JS-Skill for Codex ($Scope scope): $($SkillNames -join ', ')"
+Write-Host "  folder: $SkillsDir"
+Write-Host 'Start a new Codex session, run /skills to confirm, then use: $vela-js-skill  $vela-optimize  $vela-ui-design'

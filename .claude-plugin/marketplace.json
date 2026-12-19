@@ -2,13 +2,13 @@
   "name": "vela-js-skill",
   "owner": { "name": "Aser Mohamed" },
   "metadata": {
-    "description": "Vela-JS-Skill: strictly enforced workflow for building Xiaomi Vela quick apps in Claude Code"
+    "description": "Vela-JS-Skill: VelaJS framework skill plus optional optimization and UI-design skills for Claude Code"
   },
   "plugins": [
     {
       "name": "vela-js-skill",
       "source": "./",
-      "description": "Strictly enforced PRD -> tech design -> code workflow for Xiaomi Vela quick apps (VelaJS), with official docs index and enforcement hooks"
+      "description": "Knowledge and skills for building Xiaomi Vela quick apps (VelaJS): framework skill with a 143-page official docs index and platform rules, plus optional vela-optimize (performance) and vela-ui-design (animations, multi-screen UI) skills."
     }
   ]
 }
