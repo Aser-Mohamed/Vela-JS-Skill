@@ -10,7 +10,7 @@
 #   user scope:    ~/.agents/skills/   (override with VELA_CODEX_SKILLS_DIR)
 #   project scope: ./.agents/skills/
 # Plain skills only: nothing is written to AGENTS.md. Re-running is safe (folders are replaced).
-# Upgrading from 1.x: the old managed "mandatory workflow" block in AGENTS.md is removed automatically.
+# Old managed blocks from earlier releases in AGENTS.md are removed automatically.
 set -euo pipefail
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -38,10 +38,10 @@ fi
 
 run() { if [ "$DRY" = 1 ]; then echo "[dry-run] $*"; else "$@"; fi; }
 
-# Remove the legacy 1.x managed block (if present) from AGENTS.md.
-remove_legacy_block() {
+# Remove an old managed block from earlier releases (if present) from AGENTS.md.
+remove_old_block() {
   [ -f "$AGENTS_FILE" ] && grep -qF "$BEGIN" "$AGENTS_FILE" || return 0
-  if [ "$DRY" = 1 ]; then echo "[dry-run] remove legacy managed block from $AGENTS_FILE"; return 0; fi
+  if [ "$DRY" = 1 ]; then echo "[dry-run] remove old managed block from $AGENTS_FILE"; return 0; fi
   local tmp; tmp="$(mktemp)"
   awk -v b="$BEGIN" -v e="$END" '$0==b{s=1;next} $0==e{s=0;next} !s{print}' "$AGENTS_FILE" \
     | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' > "$tmp"
@@ -51,7 +51,7 @@ remove_legacy_block() {
 
 if [ "$ACTION" = uninstall ]; then
   for n in $SKILL_NAMES; do run rm -rf "$SKILLS_DIR/$n"; done
-  remove_legacy_block
+  remove_old_block
   echo "Removed Vela-JS-Skill skills ($SCOPE scope). Restart Codex."
   exit 0
 fi
@@ -65,7 +65,7 @@ for n in $SKILL_NAMES; do
   run rm -rf "$SKILLS_DIR/$n"
   run cp -R "$SRC/skills/$n" "$SKILLS_DIR/$n"
 done
-remove_legacy_block
+remove_old_block
 
 if [ "$DRY" = 1 ]; then echo "Dry run complete - nothing was changed."; exit 0; fi
 echo "Installed Vela-JS-Skill for Codex ($SCOPE scope): $SKILL_NAMES"

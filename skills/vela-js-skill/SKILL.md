@@ -5,7 +5,7 @@ description: >-
   on wearables: .ux pages, manifest.json, @system.* APIs, components, styles, aiot-toolkit and
   RPK builds. Use when creating, changing, debugging or explaining a Vela quick app or a Xiaomi
   watch/band app. Bundles a 143-page official docs index, platform rules, component/API cheat
-  sheets and optional PRD/design playbooks. For performance see vela-optimize; for UI,
+  sheets and a final checklist. For performance see vela-optimize; for UI,
   animation and multi-screen design see vela-ui-design.
 ---
 
@@ -21,7 +21,7 @@ Paths below are relative to this skill's folder. Project output goes to the user
 2. **Look things up instead of guessing.** Before using a component attribute, style, event, `@system.*` method, manifest field, lifecycle hook or build option you are not certain of, find the page in `knowledge/vela-docs-index.md` and read it. The docs are at https://iot.mi.com/vela/quickapp/ (`zh` is the most current; `en` may lag). Respect API levels (`minPlatformVersion`); if a page can't be reached, say the item is unverified.
 3. **Follow the platform rules** in `rules/` (see map below) — especially the component/API whitelist and forbidden dependencies in `rules/vela-platform.md`.
 4. **Write the code**, small and runnable: valid `.ux` structure (one `<template>` root, `<script>`, `<style>`), flex layout, cleanup in `onDestroy`, error handling around storage/network/fetch.
-5. **Check your work**: re-read changed files against the rules; build if the toolchain is available (`aiot-toolkit` / AIoT-IDE); tell the user what you could not verify (real device, simulator).
+5. **Check your work**: go through `rules/vela-final-checklist.md`; re-read changed files against the rules; build if the toolchain is available (`aiot-toolkit` / AIoT-IDE); tell the user what you could not verify (real device, simulator).
 
 ## Pick the right sibling skill (all optional, user's choice)
 
@@ -42,13 +42,9 @@ Paths below are relative to this skill's folder. Project output goes to the user
 | Layout, CSS, file format | `rules/vela-layout.md`, `rules/vela-css.md`, `rules/vela-format.md` |
 | Project initialisation | `rules/project-init.md` |
 | Design-driven development, Figma MCP | `rules/vela-design-driven.md`, `rules/vela-figma-mcp.md` |
-| Optional PRD / tech-design / coding playbooks | `playbooks/prd.md`, `playbooks/tech-design.md`, `playbooks/coding.md` |
+| Final checklist before you finish (manifest, routes, assets) | `rules/vela-final-checklist.md` |
 
 Load only what the task needs.
-
-## Optional playbooks
-
-If — and only if — the user asks for a structured process (PRD first, then technical design, then code), use `playbooks/`. They are templates and checklists, not gates; nothing is required to proceed and the user can skip any of them.
 
 ## Design files (Figma)
 

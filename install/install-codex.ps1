@@ -9,7 +9,7 @@ Vela-JS-Skill - installer for OpenAI Codex on Windows (PowerShell 5.1+ / 7).
 Copies skills\{vela-js-skill,vela-optimize,vela-ui-design} into
   user scope:    %USERPROFILE%\.agents\skills   (override with $env:VELA_CODEX_SKILLS_DIR)
   project scope: .\.agents\skills
-Plain skills only: nothing is written to AGENTS.md. A legacy 1.x managed block is removed if found.
+Plain skills only: nothing is written to AGENTS.md. An old managed block from earlier releases is removed if found.
 #>
 param(
   [switch]$Project,
@@ -39,11 +39,11 @@ if ($Project) {
 
 function Say([string]$m) { if ($DryRun) { Write-Host "[dry-run] $m" } }
 
-function Remove-LegacyBlock {
+function Remove-OldBlock {
   if (-not (Test-Path -LiteralPath $AgentsFile)) { return }
   $cur = [System.IO.File]::ReadAllText($AgentsFile, $Utf8NoBom)
   if (-not $cur.Contains($Begin)) { return }
-  if ($DryRun) { Say "remove legacy managed block from $AgentsFile"; return }
+  if ($DryRun) { Say "remove old managed block from $AgentsFile"; return }
   $pattern = '(\r?\n)*' + [regex]::Escape($Begin) + '.*?' + [regex]::Escape($End) + '(\r?\n)?'
   $new = ([regex]::Replace($cur, $pattern, '', [System.Text.RegularExpressions.RegexOptions]::Singleline)).TrimEnd()
   if ($new.Length -gt 0) { [System.IO.File]::WriteAllText($AgentsFile, $new + "`n", $Utf8NoBom) }
@@ -56,7 +56,7 @@ if ($Uninstall) {
     if ($DryRun) { Say "remove $d" }
     elseif (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force }
   }
-  Remove-LegacyBlock
+  Remove-OldBlock
   Write-Host "Removed Vela-JS-Skill skills ($Scope scope). Restart Codex."
   exit 0
 }
@@ -75,7 +75,7 @@ foreach ($n in $SkillNames) {
   if (Test-Path -LiteralPath $to) { Remove-Item -LiteralPath $to -Recurse -Force }
   Copy-Item -LiteralPath $from -Destination $to -Recurse -Force
 }
-Remove-LegacyBlock
+Remove-OldBlock
 
 if ($DryRun) { Write-Host "Dry run complete - nothing was changed."; exit 0 }
 Write-Host "Installed Vela-JS-Skill for Codex ($Scope scope): $($SkillNames -join ', ')"

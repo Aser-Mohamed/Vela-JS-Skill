@@ -1,6 +1,6 @@
 {
   "name": "vela-js-skill",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Knowledge and skills for building Xiaomi Vela quick apps (VelaJS): framework skill with a 143-page official docs index and platform rules, plus optional vela-optimize (performance) and vela-ui-design (animations, multi-screen UI) skills.",
   "author": {
     "name": "Aser Mohamed",
