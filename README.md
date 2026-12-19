@@ -186,7 +186,7 @@ Then start a new Codex session, run `/skills` to confirm the three skills are li
 | Remove it (add the project flag for a project install) | `... install-codex.ps1 -Uninstall` | `bash install/install-codex.sh --uninstall` |
 | Update after a `git pull` | run the installer again (it is idempotent) | run the installer again |
 
-(`...` stands for `powershell -ExecutionPolicy Bypass -File install\`.) Upgrading from 1.x: the installer removes the old managed "mandatory workflow" block from `AGENTS.md` (only the block between the `vela-js-skill` markers; your own content is never touched).
+(`...` stands for `powershell -ExecutionPolicy Bypass -File install\`.) Upgrading from 1.x? See [docs/UPGRADING.md](docs/UPGRADING.md).
 
 > **WSL note:** running the `.sh` installer inside WSL installs into the *Linux* home directory. If Codex runs natively on Windows, use the PowerShell installer so the files land in your Windows profile.
 
@@ -213,7 +213,15 @@ The agent works directly, looks up APIs in the docs index, and tells you what it
 
 ## Upgrading from 1.x
 
-2.0 removes the forced PRD → design → code workflow, the session files, and all hooks. `vela-js-skill` is now a regular skill; the old S1/S2/S3 stage files survive as optional `playbooks/`. Update with `/plugin update vela-js-skill@vela-js-skill`. On Codex re-run the installer (it removes the old `AGENTS.md` block).
+2.0 removes the forced PRD → design → code workflow, the session files, and all hooks. `vela-js-skill` is now a regular skill; the old S1/S2/S3 stage files survive as optional `playbooks/`.
+
+| Where you installed | Upgrade |
+|---|---|
+| Claude Code | `/plugin update vela-js-skill@vela-js-skill`, then restart Claude Code |
+| Codex, installer script | `git pull`, re-run the installer (`install\install-codex.ps1` on Windows, `bash install/install-codex.sh` elsewhere), start a new Codex session. It replaces the skill folder, adds the two new skills and removes the old managed block from `AGENTS.md` |
+| Codex, plugin marketplace | re-add the marketplace and reinstall; nothing to remove from `AGENTS.md` |
+
+Full steps, manual cleanup of the old `AGENTS.md` block, verification and rollback: **[docs/UPGRADING.md](docs/UPGRADING.md)**.
 
 ## Bundled knowledge base
 
@@ -264,7 +272,7 @@ Vela-JS-Skill/
 ├── .agents/plugins/marketplace.json                # Codex marketplace
 ├── install/{install-codex.sh,install-codex.ps1}    # Codex installers (all three skills)
 ├── tests/check-docs-links.sh                       # Verifies every URL in the docs index
-├── docs/{USAGE.md,ARCHITECTURE.md}
+├── docs/{USAGE.md,ARCHITECTURE.md,UPGRADING.md}
 ├── skills/
 │   ├── vela-js-skill/        # framework skill
 │   │   ├── SKILL.md
