@@ -36,6 +36,12 @@ Test-Path skills\vela-ui-design
 
 **Codex keeps asking me to approve steps (y/e/n)** — you have an old copy installed. Run the installer again (it replaces the old files and removes an old block from `AGENTS.md`), then open a new session. If the old text is still in `~/.codex/AGENTS.md` (Windows: `%USERPROFILE%\.codex\AGENTS.md`), delete everything from `<!-- BEGIN vela-js-skill` to `<!-- END vela-js-skill -->`.
 
+## Antigravity
+
+**Skills don't show up** — restart Antigravity (CLI: `/skills reload`) and open **Customizations** to see the active skills. Details and folders: [ANTIGRAVITY.md](ANTIGRAVITY.md).
+
+**Same clone/folder mistakes as Codex** — see the Codex section above; the commands are the same with `install-antigravity`.
+
 ## The agent's result
 
 **It used an API that doesn't exist** — ask: `Check that API in the official Vela docs and tell me if it's verified.` The docs index is in `skills/vela-js-skill/knowledge/vela-docs-index.md`.

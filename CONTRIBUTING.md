@@ -8,9 +8,9 @@ Issues and pull requests are welcome — especially fixes to device data, verifi
 .claude-plugin/        Claude Code plugin + marketplace manifests
 .codex-plugin/         Codex plugin manifest
 .agents/plugins/       Codex marketplace manifest
-install/               Codex installers (install-codex.sh, install-codex.ps1)
+install/               Installers: install-codex.*, install-antigravity.*, sync-skills-to-antigravity.* (.sh and .ps1)
 tests/                 check-docs-links.sh  (needs normal internet)
-docs/                  PROMPTS.md, TROUBLESHOOTING.md
+docs/                  PROMPTS.md, TROUBLESHOOTING.md, ANTIGRAVITY.md
 skills/
   vela-js-skill/       SKILL.md, knowledge/, rules/, prompts/
   vela-optimize/       SKILL.md, reference/optimization-guide.md, templates/
